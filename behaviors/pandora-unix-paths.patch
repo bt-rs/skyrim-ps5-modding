@@ -1,0 +1,1096 @@
+diff --git a/Pandora.Core/Engine/EngineRunner.cs b/Pandora.Core/Engine/EngineRunner.cs
+index c988da9..9edae2b 100644
+--- a/Pandora.Core/Engine/EngineRunner.cs
++++ b/Pandora.Core/Engine/EngineRunner.cs
+@@ -56,7 +56,7 @@ public sealed class EngineRunner : IEngineRunner
+ 		catch (Exception ex)
+ 		{
+ 			timer.Stop();
+-			return EngineResult.Fail($"Critical error: {ex.Message}", timer.Elapsed);
++			System.Console.Error.WriteLine(ex.ToString()); return EngineResult.Fail($"Critical error: {ex.Message}", timer.Elapsed);
+ 		}
+ 	}
+ 
+diff --git a/Pandora.Core/Extensions/FileCache.cs b/Pandora.Core/Extensions/FileCache.cs
+index 423baec..f1a010a 100644
+--- a/Pandora.Core/Extensions/FileCache.cs
++++ b/Pandora.Core/Extensions/FileCache.cs
+@@ -14,7 +14,7 @@ public class FileCache
+ 	{
+ 		if (!_pathMap.TryGetValue(path, out FileInfo? fileInfo))
+ 		{
+-			_pathMap.Add(path, fileInfo = new FileInfo(path));
++			_pathMap.Add(path, fileInfo = PathX.File(path));
+ 		}
+ 
+ 		return fileInfo;
+diff --git a/Pandora.Core/Mods/ModPathResolver.cs b/Pandora.Core/Mods/ModPathResolver.cs
+index 183c145..2519cb6 100644
+--- a/Pandora.Core/Mods/ModPathResolver.cs
++++ b/Pandora.Core/Mods/ModPathResolver.cs
+@@ -18,7 +18,7 @@ public static class ModPathResolver
+ 		{
+ 			foreach (var provider in providers)
+ 			{
+-				var fullPath = Path.Combine(dir.FullName, provider.SingleRelativePath);
++				var fullPath = PathX.Combine(dir.FullName, provider.SingleRelativePath);
+ 				if (Directory.Exists(fullPath))
+ 					yield return (fullPath, provider);
+ 			}
+diff --git a/Pandora.Core/Mods/ModSettingsService.cs b/Pandora.Core/Mods/ModSettingsService.cs
+index e536981..3922590 100644
+--- a/Pandora.Core/Mods/ModSettingsService.cs
++++ b/Pandora.Core/Mods/ModSettingsService.cs
+@@ -54,7 +54,7 @@ public sealed class ModSettingsService : IModSettingsService
+ 		{
+ 			var path = _pathContext.ActiveModsFile.FullName;
+ 
+-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++			Directory.CreateDirectory(PathX.GetDirectoryName(path)!);
+ 
+ 			using var stream = File.Create(path);
+ 			await JsonSerializer.SerializeAsync(
+diff --git a/Pandora.Core/Mods/Providers/FileBasedModInfoProvider.cs b/Pandora.Core/Mods/Providers/FileBasedModInfoProvider.cs
+index 2f984bb..85af9c3 100644
+--- a/Pandora.Core/Mods/Providers/FileBasedModInfoProvider.cs
++++ b/Pandora.Core/Mods/Providers/FileBasedModInfoProvider.cs
+@@ -12,14 +12,14 @@ public abstract class FileBasedModInfoProvider : IModInfoProvider
+ {
+ 	public async Task<List<IModInfo>> GetInstalledMods(string folderPath)
+ 	{
+-		var folder = new DirectoryInfo(folderPath);
++		var folder = PathX.Dir(folderPath);
+ 		if (!folder.Exists)
+ 			return [];
+ 
+ 		var mods = new List<IModInfo>();
+ 		foreach (var modFolder in folder.EnumerateDirectories())
+ 		{
+-			var infoFile = new FileInfo(Path.Combine(modFolder.FullName, InfoFileName));
++			var infoFile = PathX.File(PathX.Combine(modFolder.FullName, InfoFileName));
+ 			if (!infoFile.Exists)
+ 				continue;
+ 
+diff --git a/Pandora.Core/Mods/Providers/NemesisModInfoProvider.cs b/Pandora.Core/Mods/Providers/NemesisModInfoProvider.cs
+index 1b3b999..a5cab84 100644
+--- a/Pandora.Core/Mods/Providers/NemesisModInfoProvider.cs
++++ b/Pandora.Core/Mods/Providers/NemesisModInfoProvider.cs
+@@ -12,7 +12,7 @@ public class NemesisModInfoProvider : FileBasedModInfoProvider
+ {
+ 	protected override string InfoFileName => "info.ini";
+ 
+-	public override string SingleRelativePath => Path.Join("Nemesis_Engine", "mod");
++	public override string SingleRelativePath => PathX.Join("Nemesis_Engine", "mod");
+ 
+ 	protected override Task<IModInfo?> TryParseAsync(FileInfo infoFile)
+ 	{
+diff --git a/Pandora.Core/Mods/Providers/PandoraModInfoProvider.cs b/Pandora.Core/Mods/Providers/PandoraModInfoProvider.cs
+index 06fca6e..7dbac99 100644
+--- a/Pandora.Core/Mods/Providers/PandoraModInfoProvider.cs
++++ b/Pandora.Core/Mods/Providers/PandoraModInfoProvider.cs
+@@ -16,7 +16,7 @@ public class PandoraModInfoProvider : FileBasedModInfoProvider
+ {
+ 	protected override string InfoFileName => "info.xml";
+ 
+-	public override string SingleRelativePath => Path.Join("Pandora_Engine", "mod");
++	public override string SingleRelativePath => PathX.Join("Pandora_Engine", "mod");
+ 
+ 	protected override async Task<IModInfo?> TryParseAsync(FileInfo infoFile)
+ 	{
+diff --git a/Pandora.Core/Patch/Mod/FNISModInfo.cs b/Pandora.Core/Patch/Mod/FNISModInfo.cs
+index d42f65f..517444d 100644
+--- a/Pandora.Core/Patch/Mod/FNISModInfo.cs
++++ b/Pandora.Core/Patch/Mod/FNISModInfo.cs
+@@ -43,7 +43,7 @@ public partial class FNISModInfo : IModInfo
+ 
+ 	public FNISModInfo(FileInfo file)
+ 	{
+-		var fileName = Path.GetFileNameWithoutExtension(file.Name);
++		var fileName = PathX.GetFileNameWithoutExtension(file.Name);
+ 		Name = fileName[5..^5]; // FNIS_<mod name>_List
+ 		Folder = file.Directory!;
+ 		Code = WhiteSpaceRegex.Replace(Name, string.Empty);
+diff --git a/Pandora.Core/Patch/Mod/NemesisModInfo.cs b/Pandora.Core/Patch/Mod/NemesisModInfo.cs
+index 983e8b3..157fa39 100644
+--- a/Pandora.Core/Patch/Mod/NemesisModInfo.cs
++++ b/Pandora.Core/Patch/Mod/NemesisModInfo.cs
+@@ -48,7 +48,7 @@ public class NemesisModInfo : IModInfo
+ 	public NemesisModInfo()
+ 	{
+ 		Valid = false;
+-		Folder = new DirectoryInfo(Environment.CurrentDirectory);
++		Folder = PathX.Dir(Environment.CurrentDirectory);
+ 	}
+ 
+ 	public NemesisModInfo(
+diff --git a/Pandora.Core/Patch/Mod/PandoraModInfo.cs b/Pandora.Core/Patch/Mod/PandoraModInfo.cs
+index 191cd98..32cd85b 100644
+--- a/Pandora.Core/Patch/Mod/PandoraModInfo.cs
++++ b/Pandora.Core/Patch/Mod/PandoraModInfo.cs
+@@ -31,7 +31,7 @@ public class PandoraModInfo : IModInfo
+ 	public bool Active { get; set; } = false;
+ 
+ 	[XmlIgnore]
+-	public DirectoryInfo Folder { get; private set; } = new DirectoryInfo("C:");
++	public DirectoryInfo Folder { get; private set; } = PathX.Dir("C:");
+ 
+ 	[XmlElement(ElementName = "name")]
+ 	public string Name { get; set; } = "Default";
+diff --git a/Pandora.Core/Patch/Plugins/JsonPluginLoader.cs b/Pandora.Core/Patch/Plugins/JsonPluginLoader.cs
+index a3c73df..dc12535 100644
+--- a/Pandora.Core/Patch/Plugins/JsonPluginLoader.cs
++++ b/Pandora.Core/Patch/Plugins/JsonPluginLoader.cs
+@@ -27,7 +27,7 @@ public class JsonPluginLoader : IMetaPluginLoader
+ 	{
+ 		pluginInfo = null;
+ 		FileInfo infoFile = new(
+-			Path.Join(directory.FullName, string.Concat(IPluginInfo.FILE_HEADER, ".json"))
++			PathX.Join(directory.FullName, string.Concat(IPluginInfo.FILE_HEADER, ".json"))
+ 		);
+ 		if (!infoFile.Exists)
+ 		{
+@@ -44,7 +44,7 @@ public class JsonPluginLoader : IMetaPluginLoader
+ 	{
+ 		string pluginPath = Path.IsPathRooted(pluginInfo.Path)
+ 			? pluginInfo.Path
+-			: Path.Join(directory.FullName, pluginInfo.Path);
++			: PathX.Join(directory.FullName, pluginInfo.Path);
+ 
+ 		PluginLoadContext loadContext = new(pluginPath);
+ 
+diff --git a/Pandora.Core/Patch/Plugins/PluginLoader.cs b/Pandora.Core/Patch/Plugins/PluginLoader.cs
+index 92f5ead..47083ce 100644
+--- a/Pandora.Core/Patch/Plugins/PluginLoader.cs
++++ b/Pandora.Core/Patch/Plugins/PluginLoader.cs
+@@ -11,7 +11,7 @@ public class PluginLoader : IPluginLoader
+ {
+ 	public Assembly? LoadPlugin(DirectoryInfo directory)
+ 	{
+-		FileInfo pluginInfo = new(Path.Join(directory.FullName, $"{directory.Name}.dll"));
++		FileInfo pluginInfo = new(PathX.Join(directory.FullName, $"{directory.Name}.dll"));
+ 		if (!pluginInfo.Exists)
+ 		{
+ 			return null;
+diff --git a/Pandora.Core/Patch/Plugins/PluginManager.cs b/Pandora.Core/Patch/Plugins/PluginManager.cs
+index 03d3a19..7fef6d4 100644
+--- a/Pandora.Core/Patch/Plugins/PluginManager.cs
++++ b/Pandora.Core/Patch/Plugins/PluginManager.cs
+@@ -22,7 +22,7 @@ public sealed class PluginManager : IPluginManager
+ 		if (assemblyDirectory == null || !assemblyDirectory.Exists)
+ 			return;
+ 
+-		var pluginsDir = new DirectoryInfo(Path.Combine(assemblyDirectory.FullName, "Plugins"));
++		var pluginsDir = PathX.Dir(PathX.Combine(assemblyDirectory.FullName, "Plugins"));
+ 		if (!pluginsDir.Exists)
+ 			return;
+ 
+@@ -61,7 +61,7 @@ public sealed class PluginManager : IPluginManager
+ 
+ 	private void LoadPluginRelease(DirectoryInfo pluginDir)
+ 	{
+-		var pluginDll = new FileInfo(Path.Combine(pluginDir.FullName, $"{pluginDir.Name}.dll"));
++		var pluginDll = PathX.File(PathX.Combine(pluginDir.FullName, $"{pluginDir.Name}.dll"));
+ 		if (!pluginDll.Exists)
+ 		{
+ 			Logger.Warn("Plugin DLL not found: {Dll}", pluginDll.FullName);
+diff --git a/Pandora.Core/Paths/ApplicationPaths.cs b/Pandora.Core/Paths/ApplicationPaths.cs
+index bd3645c..177883c 100644
+--- a/Pandora.Core/Paths/ApplicationPaths.cs
++++ b/Pandora.Core/Paths/ApplicationPaths.cs
+@@ -15,13 +15,13 @@ public sealed class ApplicationPaths : IApplicationPaths
+ 	private const string CONFIG_FILENAME = "Settings.json";
+ 
+ 	// Will be virtualized by MO2 to support different settings for different profiles
+-	public FileInfo ConfigFile { get; } = new FileInfo(Path.GetDirectoryName(Environment.ProcessPath)! / CONFIG_FILENAME);
++	public FileInfo ConfigFile { get; } = PathX.File(PathX.GetDirectoryName(Environment.ProcessPath)! / CONFIG_FILENAME);
+ 
+ 	public DirectoryInfo AppDataDirectory { get; } =
+ 		new(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) / "Pandora Behaviour Engine");
+ 
+ #pragma warning disable CA1839 // Use 'Environment.ProcessPath' in USVFS, this would return the virtualized path, while we want the real path.
+-	public DirectoryInfo AssemblyDirectory { get; } = new DirectoryInfo(Path.GetDirectoryName(Process.GetCurrentProcess().MainModule!.FileName)!);
++	public DirectoryInfo AssemblyDirectory { get; } = PathX.Dir(PathX.GetDirectoryName(Process.GetCurrentProcess().MainModule!.FileName)!);
+ #pragma warning restore CA1839 // Use 'Environment.ProcessPath'
+ 
+ 	public DirectoryInfo EngineDirectory { get; }
+@@ -35,7 +35,7 @@ public sealed class ApplicationPaths : IApplicationPaths
+ 		if (!ConfigFile.Exists)
+ 		{
+ 			// Migrate config from old location (before MO2 multi-profile support) if it exists
+-			var oldConfigPath = Path.Join(AppDataDirectory.FullName, CONFIG_FILENAME);
++			var oldConfigPath = PathX.Join(AppDataDirectory.FullName, CONFIG_FILENAME);
+ 			if (File.Exists(oldConfigPath))
+ 			{
+ 				File.Copy(oldConfigPath, ConfigFile.FullName);
+diff --git a/Pandora.Core/Paths/Extensions/PathExtensions.cs b/Pandora.Core/Paths/Extensions/PathExtensions.cs
+index dd4c553..bcfe440 100644
+--- a/Pandora.Core/Paths/Extensions/PathExtensions.cs
++++ b/Pandora.Core/Paths/Extensions/PathExtensions.cs
+@@ -9,6 +9,6 @@ public static class PathExtensions
+ {
+ 	extension(string)
+ 	{
+-		public static string operator /(string left, string right) => Path.Join(left, right);
++		public static string operator /(string left, string right) => PathX.Join(left, right);
+ 	}
+ }
+\ No newline at end of file
+diff --git a/Pandora.Core/Paths/Validation/GameDataValidator.cs b/Pandora.Core/Paths/Validation/GameDataValidator.cs
+index ebc8156..2bee7cf 100644
+--- a/Pandora.Core/Paths/Validation/GameDataValidator.cs
++++ b/Pandora.Core/Paths/Validation/GameDataValidator.cs
+@@ -43,7 +43,7 @@ public sealed class GameDataValidator(IGameDescriptor descriptor) : IGameDataVal
+ 		if (input.Name.Equals("Data", StringComparison.OrdinalIgnoreCase))
+ 			return input;
+ 
+-		var candidate = new DirectoryInfo(input.FullName / "Data");
++		var candidate = PathX.Dir(input.FullName / "Data");
+ 		return candidate.Exists ? candidate : null;
+ 	}
+ }
+\ No newline at end of file
+diff --git a/Pandora.Core/Platform/CreationEngine/Locators/GogGameLocator.cs b/Pandora.Core/Platform/CreationEngine/Locators/GogGameLocator.cs
+index 48a8afc..191a470 100644
+--- a/Pandora.Core/Platform/CreationEngine/Locators/GogGameLocator.cs
++++ b/Pandora.Core/Platform/CreationEngine/Locators/GogGameLocator.cs
+@@ -25,7 +25,7 @@ public sealed class GogGameLocator(
+ 		if (game?.Path.DirectoryExists() != true)
+ 			return null;
+ 
+-		var dirInfo = new DirectoryInfo(game.Path.GetFullPath());
++		var dirInfo = PathX.Dir(game.Path.GetFullPath());
+ 
+ 		return dirInfo;
+ 	}
+diff --git a/Pandora.Core/Platform/CreationEngine/Locators/RegistryGameLocator.cs b/Pandora.Core/Platform/CreationEngine/Locators/RegistryGameLocator.cs
+index 1894b56..6f8531e 100644
+--- a/Pandora.Core/Platform/CreationEngine/Locators/RegistryGameLocator.cs
++++ b/Pandora.Core/Platform/CreationEngine/Locators/RegistryGameLocator.cs
+@@ -30,7 +30,7 @@ public sealed class RegistryGameLocator(
+ 		if (!game.DirectoryExists())
+ 			return null;
+ 
+-		var dirInfo = new DirectoryInfo(game.GetFullPath());
++		var dirInfo = PathX.Dir(game.GetFullPath());
+ 
+ 		return dirInfo;
+ 	}
+diff --git a/Pandora.Core/Platform/CreationEngine/Locators/SteamGameLocator.cs b/Pandora.Core/Platform/CreationEngine/Locators/SteamGameLocator.cs
+index f6f067d..1aec5e8 100644
+--- a/Pandora.Core/Platform/CreationEngine/Locators/SteamGameLocator.cs
++++ b/Pandora.Core/Platform/CreationEngine/Locators/SteamGameLocator.cs
+@@ -28,7 +28,7 @@ public sealed class SteamGameLocator(
+ 			if (game?.Path.DirectoryExists() != true)
+ 				continue;
+ 
+-			var gameDir = new DirectoryInfo(game.Path.GetFullPath());
++			var gameDir = PathX.Dir(game.Path.GetFullPath());
+ 
+ 			return gameDir;
+ 		}
+diff --git a/Pandora.Core/Serialization/DirectoryInfoJsonConverter.cs b/Pandora.Core/Serialization/DirectoryInfoJsonConverter.cs
+index ec8ff6b..cc69689 100644
+--- a/Pandora.Core/Serialization/DirectoryInfoJsonConverter.cs
++++ b/Pandora.Core/Serialization/DirectoryInfoJsonConverter.cs
+@@ -18,7 +18,7 @@ public class DirectoryInfoJsonConverter : JsonConverter<DirectoryInfo?>
+ 		JsonSerializerOptions options
+ 	)
+ 	{
+-		return new DirectoryInfo(reader.GetString()!);
++		return PathX.Dir(reader.GetString()!);
+ 	}
+ 
+ 	public override void Write(
+diff --git a/Pandora.Core/Serialization/FileInfoJsonConverter.cs b/Pandora.Core/Serialization/FileInfoJsonConverter.cs
+index 12a1dee..c17c3f4 100644
+--- a/Pandora.Core/Serialization/FileInfoJsonConverter.cs
++++ b/Pandora.Core/Serialization/FileInfoJsonConverter.cs
+@@ -18,7 +18,7 @@ public class FileInfoJsonConverter : JsonConverter<FileInfo?>
+ 		JsonSerializerOptions options
+ 	)
+ 	{
+-		return new FileInfo(reader.GetString()!);
++		return PathX.File(reader.GetString()!);
+ 	}
+ 
+ 	public override void Write(
+diff --git a/Pandora.Core/Settings/SubSettings/PathSettings.cs b/Pandora.Core/Settings/SubSettings/PathSettings.cs
+index 9793b17..d701101 100644
+--- a/Pandora.Core/Settings/SubSettings/PathSettings.cs
++++ b/Pandora.Core/Settings/SubSettings/PathSettings.cs
+@@ -74,7 +74,7 @@ internal sealed class PathSettings(
+ 	{
+ 		if (!string.IsNullOrEmpty(_gameSettings.GameDataPath))
+ 		{
+-			var configured = new DirectoryInfo(_gameSettings.GameDataPath);
++			var configured = PathX.Dir(_gameSettings.GameDataPath);
+ 			var normalized = validator.Normalize(configured);
+ 			if (normalized != null)
+ 				return normalized;
+@@ -95,7 +95,7 @@ internal sealed class PathSettings(
+ 	{
+ 		if (!string.IsNullOrEmpty(_gameSettings.OutputPath))
+ 		{
+-			var output = new DirectoryInfo(_gameSettings.OutputPath);
++			var output = PathX.Dir(_gameSettings.OutputPath);
+ 			if (output.Exists)
+ 				return output;
+ 		}
+diff --git a/Pandora.Skyrim/AnimData/AnimDataManager.cs b/Pandora.Skyrim/AnimData/AnimDataManager.cs
+index f192b59..1b1506c 100644
+--- a/Pandora.Skyrim/AnimData/AnimDataManager.cs
++++ b/Pandora.Skyrim/AnimData/AnimDataManager.cs
+@@ -35,7 +35,7 @@ public class AnimDataManager : IAnimDataManager
+ 	{
+ 		_pathContext = pathContext;
+ 		TemplateAnimDataSingleFile = new(
+-			Path.Join(_pathContext.TemplateFolder.FullName, ANIMDATA_FILENAME)
++			PathX.Join(_pathContext.TemplateFolder.FullName, ANIMDATA_FILENAME)
+ 		);
+ 	}
+ 
+@@ -91,7 +91,7 @@ public class AnimDataManager : IAnimDataManager
+ 					{
+ 						if (expectedLine.Contains(".txt"))
+ 						{
+-							_projectNames.Add(Path.GetFileNameWithoutExtension(expectedLine));
++							_projectNames.Add(PathX.GetFileNameWithoutExtension(expectedLine));
+ 						}
+ 						else if (int.TryParse(expectedLine, out int numLines))
+ 						{
+@@ -181,8 +181,8 @@ public class AnimDataManager : IAnimDataManager
+ 	{
+ 		try
+ 		{
+-			var outputAnimDataSingleFile = new FileInfo(
+-				Path.Join(_pathContext.OutputMeshesFolder.FullName, ANIMDATA_FILENAME)
++			var outputAnimDataSingleFile = PathX.File(
++				PathX.Join(_pathContext.OutputMeshesFolder.FullName, ANIMDATA_FILENAME)
+ 			);
+ 			if (
+ 				outputAnimDataSingleFile.Directory != null
+diff --git a/Pandora.Skyrim/AnimSetData/AnimSetDataManager.cs b/Pandora.Skyrim/AnimSetData/AnimSetDataManager.cs
+index 88c475b..724b7ad 100644
+--- a/Pandora.Skyrim/AnimSetData/AnimSetDataManager.cs
++++ b/Pandora.Skyrim/AnimSetData/AnimSetDataManager.cs
+@@ -37,11 +37,11 @@ public class AnimSetDataManager : IAnimSetDataManager
+ 	{
+ 		_pathContext = pathContext;
+ 
+-		_vanillaHkxFiles = new FileInfo(
+-			Path.Join(pathContext.TemplateFolder.FullName, VANILLA_HKXPATHS_FILENAME)
++		_vanillaHkxFiles = PathX.File(
++			PathX.Join(pathContext.TemplateFolder.FullName, VANILLA_HKXPATHS_FILENAME)
+ 		);
+ 		TemplateAnimSetDataSingleFile = new(
+-			Path.Join(_pathContext.TemplateFolder.FullName, ANIMSETDATA_FILENAME)
++			PathX.Join(_pathContext.TemplateFolder.FullName, ANIMSETDATA_FILENAME)
+ 		);
+ 	}
+ 
+@@ -68,7 +68,7 @@ public class AnimSetDataManager : IAnimSetDataManager
+ 						AnimSetDataList.Add(animSetData);
+ 
+ 						IProject? activeProject = null;
+-						var projectName = Path.GetFileNameWithoutExtension(_projectPaths[i]);
++						var projectName = PathX.GetFileNameWithoutExtension(_projectPaths[i]);
+ 						if (projectManager.ProjectLoaded(projectName))
+ 						{
+ 							activeProject = projectManager.LookupProject(projectName);
+@@ -78,7 +78,7 @@ public class AnimSetDataManager : IAnimSetDataManager
+ 						// AnimSetDataMap.Add(projectName, animSetData);
+ 
+ 						//#if DEBUG
+-						//						FileInfo animDataFile = new FileInfo($"{outputFolder.FullName}\\animsetdata\\{(Path.GetFileName(projectPaths[i]))}");
++						//						FileInfo animDataFile = PathX.File($"{outputFolder.FullName}\\animsetdata\\{(PathX.GetFileName(projectPaths[i]))}");
+ 						//						if (animDataFile.Exists) { animDataFile.Delete(); }
+ 						//						if (!(animDataFile.Directory!.Exists)) { animDataFile.Directory.Create(); }
+ 						//						using (var stream = animDataFile.OpenWrite())
+@@ -120,8 +120,8 @@ public class AnimSetDataManager : IAnimSetDataManager
+ 	{
+ 		try
+ 		{
+-			var outputAnimSetDataSingleFile = new FileInfo(
+-				Path.Join(_pathContext.OutputMeshesFolder.FullName, ANIMSETDATA_FILENAME)
++			var outputAnimSetDataSingleFile = PathX.File(
++				PathX.Join(_pathContext.OutputMeshesFolder.FullName, ANIMSETDATA_FILENAME)
+ 			);
+ 			if (
+ 				outputAnimSetDataSingleFile.Directory != null
+diff --git a/Pandora.Skyrim/Format/FNIS/AltAnimToOarBuilder.cs b/Pandora.Skyrim/Format/FNIS/AltAnimToOarBuilder.cs
+index b0a3bad..b359e9a 100644
+--- a/Pandora.Skyrim/Format/FNIS/AltAnimToOarBuilder.cs
++++ b/Pandora.Skyrim/Format/FNIS/AltAnimToOarBuilder.cs
+@@ -215,7 +215,7 @@ public class AltAnimToOarBuilder
+ 		{
+ 			var prefix = anim.Prefix; // e.g., `xpe`
+ 
+-			string modName = new DirectoryInfo(anim.AnimRoot).Name; // e.g. `meshes/actors/character/animations/XPMSE` -> `XPMSE`
++			string modName = PathX.Dir(anim.AnimRoot).Name; // e.g. `meshes/actors/character/animations/XPMSE` -> `XPMSE`
+ 
+ 			foreach (var set in anim.Sets)
+ 			{
+@@ -238,7 +238,7 @@ public class AltAnimToOarBuilder
+ 					continue;
+ 				}
+ 
+-				var outNamespaceDir = Path.Combine(_outputRoot, modName); // e.g., `.../OpenAnimationReplacer/XPMSE`
++				var outNamespaceDir = PathX.Combine(_outputRoot, modName); // e.g., `.../OpenAnimationReplacer/XPMSE`
+ 				Directory.CreateDirectory(outNamespaceDir);
+ 				WriteNamespaceConfig(outNamespaceDir, modName);
+ 
+@@ -247,7 +247,7 @@ public class AltAnimToOarBuilder
+ 					slot =>
+ 					{
+ 						var dirName = $"{prefix}{group}_{slot + 1}"; // e.g., `xpe_mt_1`
+-						var outDir = Path.Combine(outNamespaceDir, dirName);
++						var outDir = PathX.Combine(outNamespaceDir, dirName);
+ 
+ 						Directory.CreateDirectory(outDir);
+ 
+@@ -331,19 +331,19 @@ public class AltAnimToOarBuilder
+ 			// Address the following Path diff.
+ 			// - table: male/mt_runforward.hkx
+ 			// - mod: animations/FNISSexyMove/fsm0_mt_runforward.hkx <- need search this.
+-			var fileName = Path.GetFileName(animPath);
+-			var subDir = Path.GetDirectoryName(animPath) ?? "";
++			var fileName = PathX.GetFileName(animPath);
++			var subDir = PathX.GetDirectoryName(animPath) ?? "";
+ 
+ 			var isMale = string.Equals(
+-				Path.GetFileName(subDir),
++				PathX.GetFileName(subDir),
+ 				"male",
+ 				StringComparison.OrdinalIgnoreCase
+ 			);
+ 
+ 			// Remove `male/`
+-			var inputSubDir = isMale ? Path.GetDirectoryName(subDir) ?? "" : subDir;
++			var inputSubDir = isMale ? PathX.GetDirectoryName(subDir) ?? "" : subDir;
+ 
+-			var inputPath = Path.Combine(
++			var inputPath = PathX.Combine(
+ 				_pathContext.GameDataFolder.FullName,
+ 				"meshes/actors/character",
+ 				animRoot, // e.g., `animations/FNISSexyMove`
+@@ -351,15 +351,15 @@ public class AltAnimToOarBuilder
+ 				$"{prefix}{slot}_{fileName}"
+ 			);
+ 
+-			var outputPath = Path.Combine(outDir, animPath);
++			var outputPath = PathX.Combine(outDir, animPath);
+ 
+ 			CopyIfExists(inputPath, outputPath);
+ 
+ 			if (isMale)
+ 			{
+-				var femaleSubDir = Path.Combine(Path.GetDirectoryName(subDir) ?? "", "female");
++				var femaleSubDir = PathX.Combine(PathX.GetDirectoryName(subDir) ?? "", "female");
+ 
+-				var femaleOutputPath = Path.Combine(outDir, femaleSubDir, fileName);
++				var femaleOutputPath = PathX.Combine(outDir, femaleSubDir, fileName);
+ 
+ 				CopyIfExists(inputPath, femaleOutputPath);
+ 			}
+@@ -368,7 +368,7 @@ public class AltAnimToOarBuilder
+ 
+ 	private void CopyIfExists(string inputPath, string outputPath)
+ 	{
+-		var dir = Path.GetDirectoryName(outputPath);
++		var dir = PathX.GetDirectoryName(outputPath);
+ 		if (!string.IsNullOrEmpty(dir))
+ 		{
+ 			Directory.CreateDirectory(dir);
+@@ -380,7 +380,7 @@ public class AltAnimToOarBuilder
+ 		{
+ 			if (_logger.IsDebugEnabled)
+ 			{
+-				var relative = Path.GetRelativePath(_pathContext.GameDataFolder.FullName, inputPath)
++				var relative = PathX.GetRelativePath(_pathContext.GameDataFolder.FullName, inputPath)
+ 					.Replace('\\', '/');
+ 				_logger.Info(
+ 					$"FNISAA to OAR Builder > Missing animation file > {relative}> SKIPPED"
+@@ -402,7 +402,7 @@ public class AltAnimToOarBuilder
+ 		);
+ 
+ 		if (json != null)
+-			File.WriteAllText(Path.Combine(outDir, "config.json"), json);
++			File.WriteAllText(PathX.Combine(outDir, "config.json"), json);
+ 	}
+ 
+ 	private void WriteConfig(string group, int slot, int baseValue, string dirName, string outDir, int priority)
+@@ -431,7 +431,7 @@ public class AltAnimToOarBuilder
+ 		);
+ 
+ 		if (json != null)
+-			File.WriteAllText(Path.Combine(outDir, "config.json"), json);
++			File.WriteAllText(PathX.Combine(outDir, "config.json"), json);
+ 	}
+ 
+ 	/// <summary>
+@@ -468,7 +468,7 @@ public class AltAnimToOarBuilder
+ 			new JsonSerializerOptions { WriteIndented = true }
+ 		);
+ 
+-		var path = Path.Combine(
++		var path = PathX.Combine(
+ 			_pathContext.OutputFolder.FullName,
+ 			"SKSE",
+ 			"Plugins",
+@@ -476,14 +476,14 @@ public class AltAnimToOarBuilder
+ 			"config.json"
+ 		);
+ 
+-		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++		Directory.CreateDirectory(PathX.GetDirectoryName(path)!);
+ 		File.WriteAllText(path, json, new UTF8Encoding(false)); // no-BOM utf8
+ 	}
+ 
+ 	/// TODO: Change to compile time hash table?
+ 	private FrozenDictionary<string, AAGroupDefinition> LoadGroupDefinitions()
+ 	{
+-		string path = Path.Combine(
++		string path = PathX.Combine(
+ 			_pathContext.TemplateFolder.FullName,
+ 			"Alternate_AnimationGroups.json"
+ 		);
+@@ -507,7 +507,7 @@ public class AltAnimToOarBuilder
+ 
+ 	private string ResolveOutputRoot()
+ 	{
+-		return Path.Combine(
++		return PathX.Combine(
+ 			_pathContext.OutputMeshesFolder.FullName,
+ 			"actors/character/animations/OpenAnimationReplacer"
+ 		);
+diff --git a/Pandora.Skyrim/Format/FNIS/FNISAnimationFactory.cs b/Pandora.Skyrim/Format/FNIS/FNISAnimationFactory.cs
+index 6c5001b..8bc308e 100644
+--- a/Pandora.Skyrim/Format/FNIS/FNISAnimationFactory.cs
++++ b/Pandora.Skyrim/Format/FNIS/FNISAnimationFactory.cs
+@@ -216,7 +216,7 @@ public class FNISAnimationFactory
+ 				animObjectNames.Add(args[i]);
+ 			}
+ 		}
+-		string animationPath = Path.Combine(animRoot, args[2 + optionsOffset]);
++		string animationPath = PathX.Combine(animRoot, args[2 + optionsOffset]);
+ 		animation = Create(
+ 			animPreset.AnimationType,
+ 			flags,
+diff --git a/Pandora.Skyrim/Format/FNIS/FNISAnimationList.cs b/Pandora.Skyrim/Format/FNIS/FNISAnimationList.cs
+index 81f94cf..9c82a82 100644
+--- a/Pandora.Skyrim/Format/FNIS/FNISAnimationList.cs
++++ b/Pandora.Skyrim/Format/FNIS/FNISAnimationList.cs
+@@ -54,7 +54,7 @@ public partial class FNISAnimationList
+ 		{
+ 			return animlist;
+ 		}
+-		string animRoot = Path.Combine(file.Directory.Parent.Name, file.Directory.Name);
++		string animRoot = PathX.Combine(file.Directory.Parent.Name, file.Directory.Name);
+ 		using (var readStream = File.OpenRead(file.FullName))
+ 		{
+ 			using (var reader = new StreamReader(readStream))
+diff --git a/Pandora.Skyrim/Format/FNIS/FNISParser.cs b/Pandora.Skyrim/Format/FNIS/FNISParser.cs
+index ce1aa8b..4a3d361 100644
+--- a/Pandora.Skyrim/Format/FNIS/FNISParser.cs
++++ b/Pandora.Skyrim/Format/FNIS/FNISParser.cs
+@@ -196,8 +196,8 @@ public class FNISParser : IFNISParser
+ 		//		skipAnimlistProjects.Add(project.Sibling);
+ 		//	}
+ 		//}
+-		var animationsFolder = new DirectoryInfo(
+-			Path.Join(absoluteOutputDirectory.FullName, "animations")
++		var animationsFolder = PathX.Dir(
++			PathX.Join(absoluteOutputDirectory.FullName, "animations")
+ 		);
+ 		if (!animationsFolder.Exists)
+ 		{
+@@ -206,8 +206,8 @@ public class FNISParser : IFNISParser
+ 		var modAnimationFolders = animationsFolder.GetDirectories();
+ 
+ 		Debug.Assert(project.BehaviorFile is not null, "Project must have a behavior file.");
+-		var behaviorFolder = new DirectoryInfo(
+-			Path.Join(
++		var behaviorFolder = PathX.Dir(
++			PathX.Join(
+ 				absoluteOutputDirectory.FullName,
+ 				project.BehaviorFile.InputHandle.Directory!.Name
+ 			)
+@@ -278,8 +278,8 @@ public class FNISParser : IFNISParser
+ 
+ 	public void ScanProjectAnimlist(IProject project)
+ 	{
+-		var currentDirectory = new DirectoryInfo(
+-			Path.Join(
++		var currentDirectory = PathX.Dir(
++			PathX.Join(
+ 				_pathContext.GameDataFolder.FullName,
+ 				project.ProjectFile.RelativeOutputDirectoryPath
+ 			)
+@@ -294,7 +294,7 @@ public class FNISParser : IFNISParser
+ 		[NotNullWhen(true)] out FileInfo? graphFile
+ 	)
+ 	{
+-		graphFile = new(Path.Join(behaviorFolder.FullName, $"FNIS_{folder.Name}_Behavior.hkx"));
++		graphFile = new(PathX.Join(behaviorFolder.FullName, $"FNIS_{folder.Name}_Behavior.hkx"));
+ 		return graphFile.Exists;
+ 	}
+ 
+@@ -305,11 +305,11 @@ public class FNISParser : IFNISParser
+ 		[NotNullWhen(true)] out FileInfo? graphFile
+ 	)
+ 	{
+-		graphFile = new(Path.Join(behaviorFolder.FullName, $"FNIS_{creatureName}_Behavior.hkx"));
++		graphFile = new(PathX.Join(behaviorFolder.FullName, $"FNIS_{creatureName}_Behavior.hkx"));
+ 		if (!graphFile.Exists)
+ 		{
+ 			graphFile = new(
+-				Path.Join(
++				PathX.Join(
+ 					behaviorFolder.FullName,
+ 					$"FNIS_{folder.Name}_{creatureName}_Behavior.hkx"
+ 				)
+@@ -328,7 +328,7 @@ public class FNISParser : IFNISParser
+ 		[NotNullWhen(true)] out FileInfo? animListFile
+ 	)
+ 	{
+-		animListFile = new FileInfo(Path.Join(folder.FullName, $"FNIS_{folder.Name}_List.txt"));
++		animListFile = PathX.File(PathX.Join(folder.FullName, $"FNIS_{folder.Name}_List.txt"));
+ 		return animListFile.Exists;
+ 	}
+ 
+@@ -340,8 +340,8 @@ public class FNISParser : IFNISParser
+ 	)
+ 	{
+ 		string listName = folder.Name;
+-		animListFile = new FileInfo(
+-			Path.Join(folder.FullName, $"FNIS_{folder.Name}_{creatureName}_List.txt")
++		animListFile = PathX.File(
++			PathX.Join(folder.FullName, $"FNIS_{folder.Name}_{creatureName}_List.txt")
+ 		);
+ 		return animListFile.Exists;
+ 		//if (!animListFile.Exists)
+@@ -350,7 +350,7 @@ public class FNISParser : IFNISParser
+ 		//	foreach (string scanName in scanNames)
+ 		//	{
+ 		//		listName = scanName;
+-		//		animListFile = animListFile = new FileInfo(Path.Join(folder.FullName, $"FNIS_{folder.Name}_{creatureName}_List.txt"));
++		//		animListFile = animListFile = PathX.File(PathX.Join(folder.FullName, $"FNIS_{folder.Name}_{creatureName}_List.txt"));
+ 		//		if (animListFile.Exists)
+ 		//		{
+ 		//			break;
+@@ -380,7 +380,7 @@ public class FNISParser : IFNISParser
+ 			return false;
+ 		} //thread safe
+ 		_projectManager.TryActivatePackFile(destPackFile);
+-		string nameWithoutExtension = Path.GetFileNameWithoutExtension(sourceFile.Name);
++		string nameWithoutExtension = PathX.GetFileNameWithoutExtension(sourceFile.Name);
+ 		string graphPath =
+ 			$"{destPackFile.InputHandle.Directory?.Name}\\{nameWithoutExtension}.hkx";
+ 
+diff --git a/Pandora.Skyrim/Format/FNIS/PairedAnimation.cs b/Pandora.Skyrim/Format/FNIS/PairedAnimation.cs
+index 579c4a3..5d10287 100644
+--- a/Pandora.Skyrim/Format/FNIS/PairedAnimation.cs
++++ b/Pandora.Skyrim/Format/FNIS/PairedAnimation.cs
+@@ -45,13 +45,13 @@ public class PairedAnimation : BasicAnimation
+ 		{
+ 			return;
+ 		}
+-		var folderPath = Path.Join(
++		var folderPath = PathX.Join(
+ 			"meshes",
+-			Path.GetRelativePath(templateFolder.FullName, inputDirectory).ToLowerInvariant(),
++			PathX.GetRelativePath(templateFolder.FullName, inputDirectory).ToLowerInvariant(),
+ 			"animations",
+ 			context.ModInfo.Name
+ 		);
+-		var animationName = Path.GetFileNameWithoutExtension(AnimationFilePath);
++		var animationName = PathX.GetFileNameWithoutExtension(AnimationFilePath);
+ 		foreach (var animset in animSetData.AnimSets)
+ 		{
+ 			animset.AddAnimInfo(new SetCachedAnimInfo().Encode(folderPath, animationName));
+diff --git a/Pandora.Skyrim/Format/Nemesis/NemesisAssembler.cs b/Pandora.Skyrim/Format/Nemesis/NemesisAssembler.cs
+index 8aca1b8..6bf2082 100644
+--- a/Pandora.Skyrim/Format/Nemesis/NemesisAssembler.cs
++++ b/Pandora.Skyrim/Format/Nemesis/NemesisAssembler.cs
+@@ -225,7 +225,7 @@ public class NemesisAssembler : IPatchAssembler
+ 				continue;
+ 			}
+ 			FileInfo motionDataFile = new(
+-				Path.Combine(clipDataFile.DirectoryName!, $"{clipDataBlock.ClipID}.txt")
++				PathX.Combine(clipDataFile.DirectoryName!, $"{clipDataBlock.ClipID}.txt")
+ 			);
+ 			if (
+ 				!motionDataFile.Exists
+@@ -290,8 +290,8 @@ public class NemesisAssembler : IPatchAssembler
+ 			exportFiles.Add(
+ 				(
+ 					packFile.InputHandle,
+-					new FileInfo(
+-						Path.Join(_pathContext.GameDataFolder.FullName, packFile.InputHandle.Name)
++					PathX.File(
++						PathX.Join(_pathContext.GameDataFolder.FullName, packFile.InputHandle.Name)
+ 					)
+ 				)
+ 			);
+diff --git a/Pandora.Skyrim/Format/Nemesis/NemesisParser.cs b/Pandora.Skyrim/Format/Nemesis/NemesisParser.cs
+index 79824d4..607bb43 100644
+--- a/Pandora.Skyrim/Format/Nemesis/NemesisParser.cs
++++ b/Pandora.Skyrim/Format/Nemesis/NemesisParser.cs
+@@ -322,7 +322,7 @@ public class NemesisParser
+ 		foreach (FileInfo editFile in editFiles)
+ 		{
+ 			IEnumerable<XNode> nodes;
+-			//string nodeName = Path.GetFileNameWithoutExtension(editFile.Name);
++			//string nodeName = PathX.GetFileNameWithoutExtension(editFile.Name);
+ 			XElement element;
+ 			try
+ 			{
+@@ -369,7 +369,7 @@ public class NemesisParser
+ 		foreach (FileInfo editFile in editFiles)
+ 		{
+ 			IEnumerable<XNode> nodes;
+-			//string nodeName = Path.GetFileNameWithoutExtension(editFile.Name);
++			//string nodeName = PathX.GetFileNameWithoutExtension(editFile.Name);
+ 			XElement element;
+ 			try
+ 			{
+diff --git a/Pandora.Skyrim/Format/Pandora/PandoraAssembler.cs b/Pandora.Skyrim/Format/Pandora/PandoraAssembler.cs
+index c870bf2..1134783 100644
+--- a/Pandora.Skyrim/Format/Pandora/PandoraAssembler.cs
++++ b/Pandora.Skyrim/Format/Pandora/PandoraAssembler.cs
+@@ -39,7 +39,7 @@ public class PandoraAssembler
+ 
+ 	public bool AssemblePackFilePatch(FileInfo file, IModInfo modInfo)
+ 	{
+-		var name = Path.GetFileNameWithoutExtension(file.Name);
++		var name = PathX.GetFileNameWithoutExtension(file.Name);
+ 		IPackFile targetPackFile;
+ 		if (!ProjectManager.TryActivatePackFilePriority(name, out targetPackFile!))
+ 		{
+@@ -72,7 +72,7 @@ public class PandoraAssembler
+ 
+ 	public void AssemblePatch(IModInfo modInfo)
+ 	{
+-		var patchFolder = new DirectoryInfo(Path.Join(modInfo.Folder.FullName, "patches"));
++		var patchFolder = PathX.Dir(PathX.Join(modInfo.Folder.FullName, "patches"));
+ 		if (patchFolder.Exists)
+ 		{
+ 			foreach (var file in patchFolder.GetFiles("*.xml"))
+@@ -81,7 +81,7 @@ public class PandoraAssembler
+ 			}
+ 		}
+ 
+-		var pluginFolder = new DirectoryInfo(Path.Join(modInfo.Folder.FullName, "native"));
++		var pluginFolder = PathX.Dir(PathX.Join(modInfo.Folder.FullName, "native"));
+ 		if (pluginFolder.Exists)
+ 		{
+ 			foreach (var folder in pluginFolder.GetDirectories())
+@@ -109,7 +109,7 @@ public class PandoraAssembler
+ 			if (
+ 				!file.Exists
+ 				|| !ProjectManager.TryGetProject(
+-					Path.GetFileNameWithoutExtension(file.Name.ToLower()),
++					PathX.GetFileNameWithoutExtension(file.Name.ToLower()),
+ 					out IProject? targetProject
+ 				)
+ 			)
+@@ -171,8 +171,8 @@ public class PandoraAssembler
+ 							if (string.IsNullOrWhiteSpace(expectedPath))
+ 								continue;
+ 
+-							string animationName = Path.GetFileNameWithoutExtension(expectedPath);
+-							string folder = Path.GetDirectoryName(expectedPath)!;
++							string animationName = PathX.GetFileNameWithoutExtension(expectedPath);
++							string folder = PathX.GetDirectoryName(expectedPath)!;
+ 							var animInfo = new SetCachedAnimInfo().Encode(folder, animationName);
+ 							targetAnimSet.AddAnimInfo(animInfo);
+ 						}
+@@ -201,8 +201,8 @@ public class PandoraAssembler
+ 						if (string.IsNullOrWhiteSpace(expectedPath))
+ 							continue;
+ 
+-						string animationName = Path.GetFileNameWithoutExtension(expectedPath);
+-						string folder = Path.GetDirectoryName(expectedPath)!;
++						string animationName = PathX.GetFileNameWithoutExtension(expectedPath);
++						string folder = PathX.GetDirectoryName(expectedPath)!;
+ 						var animInfo = new SetCachedAnimInfo().Encode(folder, animationName);
+ 						animInfos.Add(animInfo);
+ 					}
+diff --git a/Pandora.Skyrim/Hkx/Changes/PackFileChangeSet.cs b/Pandora.Skyrim/Hkx/Changes/PackFileChangeSet.cs
+index c4f2227..c29ecae 100644
+--- a/Pandora.Skyrim/Hkx/Changes/PackFileChangeSet.cs
++++ b/Pandora.Skyrim/Hkx/Changes/PackFileChangeSet.cs
+@@ -216,7 +216,7 @@ public class PackFileChangeSet : IPackFileChangeOwner
+ 			);
+ 		}
+ 		FileInfo patchFile = new(
+-			Path.Join(modInfo.Folder.FullName, "patches", $"{patchFileName}.xml")
++			PathX.Join(modInfo.Folder.FullName, "patches", $"{patchFileName}.xml")
+ 		);
+ 		patchFile.Directory?.Create();
+ 		using (var stream = patchFile.Create())
+diff --git a/Pandora.Skyrim/Hkx/Packfile/PackFile.cs b/Pandora.Skyrim/Hkx/Packfile/PackFile.cs
+index 5ecd486..7cb7aa2 100644
+--- a/Pandora.Skyrim/Hkx/Packfile/PackFile.cs
++++ b/Pandora.Skyrim/Hkx/Packfile/PackFile.cs
+@@ -27,8 +27,8 @@ public class PackFile : IEquatable<PackFile>, IPackFile
+ 
+ 	public static readonly string RootContainerInsertPath = "__data__/top";
+ 
+-	private static readonly string TemplateRootPath = Path.Combine(
+-		Path.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName)!,
++	private static readonly string TemplateRootPath = PathX.Combine(
++		PathX.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName)!,
+ 		"Pandora_Engine",
+ 		"Skyrim",
+ 		"Template"
+@@ -44,13 +44,13 @@ public class PackFile : IEquatable<PackFile>, IPackFile
+ 
+ 	public FileInfo RebaseOutput(DirectoryInfo exportDirectory)
+ 	{
+-		OutputHandle = new FileInfo(Path.Join(exportDirectory.FullName, _relativeOutputFilePath));
++		OutputHandle = PathX.File(PathX.Join(exportDirectory.FullName, _relativeOutputFilePath));
+ 		return OutputHandle;
+ 	}
+ 
+ 	public FileInfo GetOutputHandle(DirectoryInfo exportDirectory)
+ 	{
+-		return new FileInfo(Path.Join(exportDirectory.FullName, _relativeOutputFilePath));
++		return PathX.File(PathX.Join(exportDirectory.FullName, _relativeOutputFilePath));
+ 	}
+ 
+ 	public static bool DebugFiles { get; set; } = false;
+@@ -90,10 +90,10 @@ public class PackFile : IEquatable<PackFile>, IPackFile
+ 		InputHandle = file;
+ 		OutputHandle = file;
+ 
+-		var relativePathInsideTemplate = Path.GetRelativePath(TemplateRootPath, file.FullName);
++		var relativePathInsideTemplate = PathX.GetRelativePath(TemplateRootPath, file.FullName);
+ 
+-		_relativeOutputFilePath = Path.Combine("meshes", relativePathInsideTemplate);
+-		RelativeOutputDirectoryPath = Path.GetDirectoryName(_relativeOutputFilePath)!;
++		_relativeOutputFilePath = PathX.Combine("meshes", relativePathInsideTemplate);
++		RelativeOutputDirectoryPath = PathX.GetDirectoryName(_relativeOutputFilePath)!;
+ 
+ 		using (var stream = file.OpenRead())
+ 		{
+@@ -107,7 +107,7 @@ public class PackFile : IEquatable<PackFile>, IPackFile
+ 		Serializer.ShareContext(metaContext);
+ 		Serializer.ShareContext(deserializerContext);
+ 		ParentProject = project;
+-		Name = Path.GetFileNameWithoutExtension(InputHandle.Name).ToLower();
++		Name = PathX.GetFileNameWithoutExtension(InputHandle.Name).ToLower();
+ 
+ 		UniqueName = $"{ParentProject?.Identifier}~{Name}";
+ 	}
+@@ -138,7 +138,7 @@ public class PackFile : IEquatable<PackFile>, IPackFile
+ 	public virtual void PopPriorityXmlAsObjects() { }
+ 
+ 	public PackFile(string filePath)
+-		: this(new FileInfo(filePath)) { }
++		: this(PathX.File(filePath)) { }
+ 
+ 	public string UniqueName { get; private set; }
+ 
+diff --git a/Pandora.Skyrim/NemesisPandoraConverter.cs b/Pandora.Skyrim/NemesisPandoraConverter.cs
+index 975f232..08cff4a 100644
+--- a/Pandora.Skyrim/NemesisPandoraConverter.cs
++++ b/Pandora.Skyrim/NemesisPandoraConverter.cs
+@@ -223,7 +223,7 @@ public class NemesisPandoraConverter : IPatcher
+ 		StringBuilder failures = new();
+ 
+ 		DirectoryInfo newDirectory = new(
+-			Path.Combine(_paths.OutputEngineFolder.FullName, "mod", modInfo.Code)
++			PathX.Combine(_paths.OutputEngineFolder.FullName, "mod", modInfo.Code)
+ 		);
+ 		if (newDirectory.Exists)
+ 		{
+@@ -256,11 +256,11 @@ public class NemesisPandoraConverter : IPatcher
+ 
+ 			if (subFolder.Name.StartsWith("animationsetdata", StringComparison.OrdinalIgnoreCase))
+ 			{
+-				string destPath = Path.Combine(newModInfo.Folder.FullName, subFolder.Name);
++				string destPath = PathX.Combine(newModInfo.Folder.FullName, subFolder.Name);
+ 				CopyDirectory(subFolder, destPath);
+ 			}
+ 		}
+-		var modInfoFile = new FileInfo(Path.Combine(newModInfo.Folder.FullName, "info.xml"));
++		var modInfoFile = PathX.File(PathX.Combine(newModInfo.Folder.FullName, "info.xml"));
+ 		using (var stream = modInfoFile.Create())
+ 		{
+ 			_serializer.Serialize(stream, newModInfo);
+@@ -273,11 +273,11 @@ public class NemesisPandoraConverter : IPatcher
+ 		Directory.CreateDirectory(destinationPath);
+ 		foreach (FileInfo file in source.GetFiles())
+ 		{
+-			file.CopyTo(Path.Combine(destinationPath, file.Name), true);
++			file.CopyTo(PathX.Combine(destinationPath, file.Name), true);
+ 		}
+ 		foreach (DirectoryInfo subDir in source.GetDirectories())
+ 		{
+-			CopyDirectory(subDir, Path.Combine(destinationPath, subDir.Name));
++			CopyDirectory(subDir, PathX.Combine(destinationPath, subDir.Name));
+ 		}
+ 	}
+ }
+diff --git a/Pandora.Skyrim/PandoraTemplatePacker.cs b/Pandora.Skyrim/PandoraTemplatePacker.cs
+index c4ff358..dbe214f 100644
+--- a/Pandora.Skyrim/PandoraTemplatePacker.cs
++++ b/Pandora.Skyrim/PandoraTemplatePacker.cs
+@@ -177,10 +177,10 @@ public class PandoraTemplatePacker : IPatcher
+ 				_debugPackFileExporter.Export(packFile);
+ 				exported++;
+ 
+-				var inputHandleXml = new FileInfo(
+-					Path.Join(
++				var inputHandleXml = PathX.File(
++					PathX.Join(
+ 						packFile.InputHandle.DirectoryName,
+-						Path.GetFileNameWithoutExtension(packFile.InputHandle.Name),
++						PathX.GetFileNameWithoutExtension(packFile.InputHandle.Name),
+ 						".xml"
+ 					)
+ 				);
+diff --git a/Pandora.Skyrim/Patch/IO/BasePackFileExporter.cs b/Pandora.Skyrim/Patch/IO/BasePackFileExporter.cs
+index 9b9b9c1..9ebf3a4 100644
+--- a/Pandora.Skyrim/Patch/IO/BasePackFileExporter.cs
++++ b/Pandora.Skyrim/Patch/IO/BasePackFileExporter.cs
+@@ -45,7 +45,7 @@ public abstract class BasePackFileExporter : IMetaDataExporter<IPackFile>
+ 					string? expectedLine;
+ 					while ((expectedLine = reader.ReadLine()) != null)
+ 					{
+-						var fileInfo = new FileInfo(expectedLine);
++						var fileInfo = PathX.File(expectedLine);
+ 
+ 						if (!fileInfo.Exists)
+ 							continue;
+diff --git a/Pandora.Skyrim/Patch/IO/DebugPackFileExporter.cs b/Pandora.Skyrim/Patch/IO/DebugPackFileExporter.cs
+index 994e16c..c0e91f1 100644
+--- a/Pandora.Skyrim/Patch/IO/DebugPackFileExporter.cs
++++ b/Pandora.Skyrim/Patch/IO/DebugPackFileExporter.cs
+@@ -31,7 +31,7 @@ public class DebugPackFileExporter : BasePackFileExporter
+ 		foreach (var element in packFile.IndexedElements)
+ 		{
+ 			FileInfo debugFile = new(
+-				Path.Join(
++				PathX.Join(
+ 					outputHandle.DirectoryName!,
+ 					$"{packFile.Name}~{element.Attribute("name")!.Value}.xml"
+ 				)
+@@ -47,7 +47,7 @@ public class DebugPackFileExporter : BasePackFileExporter
+ 			var serializer = new PackFileSerializer();
+ 			serializer.Serialize(packFile.Container, binaryWriter, header);
+ 		}
+-		var debugOuputHandle = new FileInfo(outputHandle.FullName + ".xml");
++		var debugOuputHandle = PathX.File(outputHandle.FullName + ".xml");
+ 
+ 		using (var writeStream = debugOuputHandle.Create())
+ 		{
+diff --git a/Pandora.Skyrim/Projects/Project.cs b/Pandora.Skyrim/Projects/Project.cs
+index a56e612..6706251 100644
+--- a/Pandora.Skyrim/Projects/Project.cs
++++ b/Pandora.Skyrim/Projects/Project.cs
+@@ -57,7 +57,7 @@ public class Project : IEquatable<Project>, IProject
+ 	{
+ 		Valid = false;
+ 		ProjectFile = projectFile;
+-		Identifier = Path.GetFileNameWithoutExtension(ProjectFile.InputHandle.Name);
++		Identifier = PathX.GetFileNameWithoutExtension(ProjectFile.InputHandle.Name);
+ 	}
+ 
+ 	public Project(
+@@ -72,7 +72,7 @@ public class Project : IEquatable<Project>, IProject
+ 		SkeletonFile = skeletonFile;
+ 		BehaviorFile = behaviorFile;
+ 
+-		Identifier = Path.GetFileNameWithoutExtension(ProjectFile.InputHandle.Name);
++		Identifier = PathX.GetFileNameWithoutExtension(ProjectFile.InputHandle.Name);
+ 		Valid = true;
+ 	}
+ 
+@@ -210,7 +210,7 @@ public class Project : IEquatable<Project>, IProject
+ 		string characterFilePath = projectStringData.characterFilenames.First();
+ 
+ 		return cache.LoadPackFileCharacter(
+-			new FileInfo(Path.Combine(projectFile.InputHandle.DirectoryName!, characterFilePath))
++			PathX.File(PathX.Combine(projectFile.InputHandle.DirectoryName!, characterFilePath))
+ 		);
+ 	}
+ 
+@@ -222,16 +222,16 @@ public class Project : IEquatable<Project>, IProject
+ 	{
+ 		return (
+ 			cache.LoadPackFileSkeleton(
+-				new FileInfo(
+-					Path.Combine(
++				PathX.File(
++					PathX.Combine(
+ 						projectFile.InputHandle.DirectoryName!,
+ 						characterFile.SkeletonFileName
+ 					)
+ 				)
+ 			),
+ 			cache.LoadPackFileGraph(
+-				new FileInfo(
+-					Path.Combine(
++				PathX.File(
++					PathX.Combine(
+ 						projectFile.InputHandle.DirectoryName!,
+ 						characterFile.BehaviorFileName
+ 					)
+diff --git a/Pandora.Skyrim/Projects/ProjectManager.cs b/Pandora.Skyrim/Projects/ProjectManager.cs
+index e59d9cd..c00b83b 100644
+--- a/Pandora.Skyrim/Projects/ProjectManager.cs
++++ b/Pandora.Skyrim/Projects/ProjectManager.cs
+@@ -118,7 +118,7 @@ public class ProjectManager : IProjectManager
+ 	public void LoadTrackedProjects()
+ 	{
+ 		FileInfo projectList = new(
+-			Path.Join(_pathContext.TemplateFolder.FullName, VANILLA_PROJECTPATHS_FILENAME)
++			PathX.Join(_pathContext.TemplateFolder.FullName, VANILLA_PROJECTPATHS_FILENAME)
+ 		);
+ 		string? expectedLine = null;
+ 		List<string> projectPaths = [];
+@@ -235,7 +235,7 @@ public class ProjectManager : IProjectManager
+ 		lock (_projectMap)
+ 		{
+ 			var project = Project.Load(
+-				new FileInfo(Path.Join(_pathContext.TemplateFolder.FullName, projectFilePath)),
++				PathX.File(PathX.Join(_pathContext.TemplateFolder.FullName, projectFilePath)),
+ 				_packFileCache
+ 			);
+ 
+@@ -254,7 +254,7 @@ public class ProjectManager : IProjectManager
+ 		{
+ 			var project = new Project(
+ 				_packFileCache.LoadPackFile(
+-					new FileInfo(Path.Join(_pathContext.GameDataFolder.FullName, projectFilePath))
++					PathX.File(PathX.Join(_pathContext.GameDataFolder.FullName, projectFilePath))
+ 				)
+ 			);
+ 
+@@ -284,7 +284,7 @@ public class ProjectManager : IProjectManager
+ 	)
+ 		where T : class, IPackFile
+ 	{
+-		var fileInfo = new FileInfo(
++		var fileInfo = PathX.File(
+ 			Path.ChangeExtension(
+ 				(packFile.GetOutputHandle(_pathContext.GameDataFolder)).FullName,
+ 				extension
+@@ -457,13 +457,13 @@ public class ProjectManager : IProjectManager
+ 			packFile =>
+ 			{
+ 				packFile.ApplyChanges();
+-				//packFile.Map.Save(Path.Join(Environment.CurrentDirectory, packFile.InputHandle.Name));
++				//packFile.Map.Save(PathX.Join(Environment.CurrentDirectory, packFile.InputHandle.Name));
+ 			}
+ 		);
+ 		//foreach (PackFile packFile in ActivePackFiles)
+ 		//{
+ 		//	packFile.ApplyChanges();
+-		//	packFile.Map.Save(Path.Join(Environment.CurrentDirectory, packFile.InputHandle.Name));
++		//	packFile.Map.Save(PathX.Join(Environment.CurrentDirectory, packFile.InputHandle.Name));
+ 		//	packFile.Export();
+ 		//}
+ 		return true;
