@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -200,6 +201,18 @@ class ConvertMod(unittest.TestCase):
         self.assertEqual(sorted(n for b in bsas for n in contents(os.path.join(data, b))), ['textures/%d.dds' % i for i in range(6)])
         with open(os.path.join(self.t, 'out', 'add-to-Plugins.txt')) as f:
             self.assertEqual(f.read().split('\n'), ['*M.esp', '*M_part2.esp', '*M_part3.esp', ''])
+
+    def test_nothing_is_left_behind_when_it_stops(self):
+        write_tree(os.path.join(self.t, 'mod'), {'M.esp': plugin('Skyrim.esm'), 'textures/a.dds': dds(169, 64, 64, 7)})
+        args = [os.path.join(self.t, 'mod'), os.path.join(self.t, 'out')]
+        with mock.patch.object(shutil, 'disk_usage', return_value=mock.Mock(free=1000)):
+            with self.assertRaisesRegex(convert_mod.Stop, 'Not enough disk space'):
+                convert_mod.main(args)
+        with mock.patch.object(convert_mod.Mod, 'pack', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                convert_mod.main(args)
+        self.assertEqual(os.listdir(self.t), ['mod'])
+        self.assertEqual(convert_mod.main(args), 0)
 
     def test_master_files_come_first(self):
         write_tree(os.path.join(self.t, 'mod'), {

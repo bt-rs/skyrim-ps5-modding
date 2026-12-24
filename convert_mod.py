@@ -480,10 +480,12 @@ class Mod:
         data = os.path.join(self.out, 'data')
         order = self.order()
         groups, total = self.groups()
-        os.makedirs(data)
-        free = shutil.disk_usage(self.out).free
+        parent = os.path.dirname(os.path.abspath(self.out))
+        os.makedirs(parent, exist_ok=True)
+        free = shutil.disk_usage(parent).free
         if total * 1.02 + 50e6 > free:
-            raise Stop('Not enough disk space: this needs about %.1f GB and %.1f GB is free.' % (total / 1e9, free / 1e9))
+            raise Stop('Not enough disk space: this needs about %.1f GB and %.1f GB is free.' % (total / 1e9 + 0.05, free / 1e9))
+        os.makedirs(data)
         for p in order:
             with open(os.path.join(data, p), 'wb') as f:
                 f.write(self.plugins[p])
@@ -603,6 +605,11 @@ def main(argv=None):
         mod.scan(tmp)
         print('Converting %d files' % len(mod.files), flush=True)
         listed = mod.build(tmp, lambda s: print(s, flush=True))
+    except BaseException:                                  # stopped halfway: take away the unfinished result
+        shutil.rmtree(os.path.join(out, 'data'), ignore_errors=True)
+        if os.path.isdir(out) and not os.listdir(out):
+            os.rmdir(out)
+        raise
     finally:
         for s in reversed(mod.sources):
             s.close()

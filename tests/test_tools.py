@@ -1,9 +1,8 @@
 """Tests that need no game files: every input is built here.
 
-    python3 tests/test_tools.py        (numpy for the texture tests, the lz4 tool for the archive tests)
+    python3 tests/test_tools.py        (numpy for the texture tests, lz4 for the archive tests)
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -17,6 +16,7 @@ for d in ('hkx', 'textures', 'archives', 'audio'):
 
 import hklayout  # noqa: E402
 import hkxconv  # noqa: E402
+import lz4io  # noqa: E402
 import xwma2wav  # noqa: E402
 
 try:
@@ -161,7 +161,7 @@ class Textures(unittest.TestCase):
         self.assertEqual(gnf.FMT[info['fmt']][0], 'BC7_SRGB')
 
 
-@unittest.skipIf(shutil.which('lz4') is None, 'the lz4 command-line tool is not installed')
+@unittest.skipUnless(lz4io.available(), 'neither the lz4 package nor the lz4 command is installed')
 class Archives(unittest.TestCase):
     FILES = {'meshes/test/a.nif': b'mesh ' * 4000, 'meshes/test/b.nif': os.urandom(5000),
              'scripts/thing.pex': b'pex' * 100, 'textures/test/t.dds': b'\0' * 70000}
