@@ -4,16 +4,18 @@
 
 Every entry becomes u32 original size + one LZ4 frame, the format of the PS5's own Skyrim - Animations.bsa
 (flags 0x7). A mesh archive written with these options renders in game (lz4 CLI level 12, 64 KB linked
-blocks, no frame checksum: the same options as bsa105w.py --lz4). Archive flag 0x4 is set and the directory
+blocks, no frame checksum: see lz4io.py). Archive flag 0x4 is set and the directory
 is copied byte for byte; only each file record's size and offset change. Then the copy is read back, every
 entry decompressed and compared (length + CRC32) with the original's data, and the directories compared.
 
 Textures and sounds are refused unless --allow-mixed. Compressed meshes, animations and textures load on the PS5;
-sounds that are compressed inside an archive do not play. Needs the lz4 command-line tool."""
-import mmap, struct, subprocess, sys, zlib
+sounds that are compressed inside an archive do not play. Needs the Python lz4 package or the lz4 command."""
+import mmap, os, struct, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 
-LZ4 = ['lz4', '-12', '-B4', '-BD', '--no-frame-crc', '-c', '-q']
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import lz4io  # noqa: E402
+
 MIXED_TOPS = ('textures', 'sound', 'music')
 
 
@@ -43,7 +45,7 @@ def parse(b):
 
 def unlz4(blob):
     orig = struct.unpack_from('<I', blob)[0]
-    out = subprocess.run(['lz4', '-dc'], input=bytes(blob[4:]), capture_output=True, check=True).stdout
+    out = lz4io.unpack(blob[4:])
     if len(out) != orig:
         raise ValueError(f'LZ4 entry decoded to {len(out)} bytes, header says {orig}')
     return out
@@ -74,7 +76,7 @@ def main():
 
     def pack(r):
         raw = raw_of(b, af, r)
-        blob = struct.pack('<I', len(raw)) + subprocess.run(LZ4, input=raw, capture_output=True, check=True).stdout
+        blob = struct.pack('<I', len(raw)) + lz4io.pack(raw)
         return blob, len(raw), zlib.crc32(raw)
 
     with ThreadPoolExecutor(jobs) as ex:

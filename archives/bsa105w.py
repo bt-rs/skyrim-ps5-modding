@@ -2,10 +2,12 @@
 """Write a Skyrim SE BSA (v105) from a folder.
 Usage: bsa105w.py SRC_DIR OUT.bsa         uncompressed (archive flags 0x3)
        bsa105w.py --lz4 SRC_DIR OUT.bsa   every file LZ4-compressed (flags 0x7, like the PS5's own Skyrim - Animations.bsa):
-                                          data = u32 original size + one LZ4 frame (lz4 CLI: HC level 12, 64 KB linked
-                                          blocks, no frame checksum = LZ4F library defaults)
+                                          data = u32 original size + one LZ4 frame (see lz4io.py)
        bsa105w.py --hash NAME [folder]  (print the BSA hash)"""
 import os, struct, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import lz4io  # noqa: E402
 
 def bsa_hash(name, folder=False):
     name = name.lower().replace('/', '\\')
@@ -27,9 +29,7 @@ FLAGS = {'meshes': 0x1, 'textures': 0x2, 'interface': 0x4, 'sound': 0x8, 'music'
          'trees': 0x40, 'fonts': 0x80}
 
 def lz4_frame(path):
-    import subprocess
-    r = subprocess.run(['lz4', '-12', '-B4', '-BD', '--no-frame-crc', '-c', '-q', path], capture_output=True, check=True)
-    return r.stdout
+    with open(path, 'rb') as f: return lz4io.pack(f.read())
 
 def write(src, out, lz4=False):
     folders = {}

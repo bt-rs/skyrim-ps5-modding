@@ -1,0 +1,42 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ['3.9', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt
+      - run: python tests/test_tools.py
+      - run: python tests/test_convert_mod.py
+
+  # What the README tells a Windows user to type, in PowerShell, on a mod with spaces in its name.
+  windows-by-hand:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: py -m pip install numpy lz4
+      - name: Make a small mod and zip it
+        run: |
+          py -c "import sys; sys.path.insert(0, 'tests'); import test_convert_mod as t; t.write_tree('Example Mod', t.mod_files())"
+          Compress-Archive -Path 'Example Mod\Data' -DestinationPath 'Example Mod.zip'
+      - run: py convert_mod.py "Example Mod.zip"
+      - name: Show and check the result
+        run: |
+          Get-ChildItem -Recurse 'Example Mod (PS5)' | Format-Table FullName, Length
+          Get-Content 'Example Mod (PS5)\add-to-Plugins.txt'
+          $want = (Select-String -Path tests\test_convert_mod.py -Pattern "^EXPECTED = '(\w+)'").Matches[0].Groups[1].Value
+          $got = (Get-FileHash 'Example Mod (PS5)\data\My Mod.bsa' -Algorithm SHA256).Hash
+          if ($got -ne $want) { throw "different archive: $got" }
+          "Same archive as on a Mac: $got"

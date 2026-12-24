@@ -12,14 +12,20 @@ Layout (checked against vanilla PS5 files, sizes match to the byte):
 - Pixels use GFX10 SW_4KB_S tiling: 4 KB blocks, inside each a fixed bit interleave of x/y
   (AMD addrlib GFX10_SW_4K_S_PATINFO, nibble rows below). Small mips share one 4 KB "mip tail"
   block at offset 0; bigger mips follow smallest-first, so mip 0 sits at the end.
-Needs numpy. The tiling tables and the mip-tail rules follow AMD's addrlib as shipped in Mesa (MIT);
+Needs numpy (python3 -m pip install numpy). The tiling tables and the mip-tail rules follow AMD's addrlib as shipped in Mesa (MIT);
 see THIRD_PARTY.md.
 """
+import functools
 import struct
 import sys
 import zlib
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    if __name__ != '__main__':
+        raise
+    sys.exit('gnf.py needs numpy. Install it with:  %s -m pip install numpy' % ('py' if sys.platform == 'win32' else 'python3'))
 
 # GFX10 image formats (Mesa gfx10-rsrc.json) -> (name, bytes per element, block edge in pixels)
 FMT = {
@@ -72,6 +78,7 @@ def align(v, a):
     return (v + a - 1) // a * a
 
 
+@functools.lru_cache(maxsize=8)
 def layout(w_el, h_el, mips, esize):
     """Element index arrays for each mip, plus total data size. Mirrors addrlib
     Gfx10Lib::ComputeSurfaceInfoMacroTiled + ComputeSurfaceAddrFromCoordMacroTiled (thin 2D)."""
@@ -147,9 +154,13 @@ def read_dds(b):
     caps2, = struct.unpack_from('<I', b, 112)
     off = 128
     swap_rb = False
+    if caps2 & 0x200000:
+        raise ValueError('volume textures are not handled')
     if pf_flags & 4 and fourcc == b'DX10':
         dxgi, dim, misc, asize = struct.unpack_from('<4I', b, 128)
         off = 148
+        if dim != 3 or asize != 1:
+            raise ValueError('only plain 2D textures and single cube maps are handled')
         if dxgi not in DXGI:
             raise ValueError('DXGI format %d not handled' % dxgi)
         fmt = DXGI[dxgi]
@@ -257,6 +268,26 @@ def dds_to_gnf(b, srgb=None):
             dict(fmt=fmt, width=W, height=H, mips=mips, faces=faces))
 
 
+def dds_to_gnf_checked(b, srgb=True):
+    """Tile a PC DDS, then untile the result and compare it with the source pixels. Raises ValueError if they differ."""
+    d = read_dds(b)
+    esize, edge = FMT[d['fmt']][1:]
+    melems = mip_elems(d['width'], d['height'], edge, d['mips'])
+    faces = 6 if d['cube'] else 1
+    per_face = sum(w * h for w, h in melems) * esize
+    if len(d['data']) < per_face * faces:
+        raise ValueError('the file is cut short')
+    out, info = dds_to_gnf(b, srgb)
+    kept = sum(w * h for w, h in melems[:info['mips']]) * esize
+    src = b''.join(d['data'][f * per_face:f * per_face + kept] for f in range(faces))
+    if d['swap_rb']:
+        src = np.frombuffer(src, np.uint8).reshape(-1, 4)[:, [2, 1, 0, 3]].tobytes()
+    if gnf_to_dds(out)[0][148:] != src:
+        raise ValueError('the tiled texture does not match its source (internal error)')
+    info['mips_dropped'] = d['mips'] - info['mips']
+    return out, info
+
+
 # ---------- preview ----------
 
 def _565(c):
@@ -312,6 +343,8 @@ def preview(b, path):
 
 
 def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == 'info':
         for p in args:

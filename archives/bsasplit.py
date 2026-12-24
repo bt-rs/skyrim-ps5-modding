@@ -7,11 +7,12 @@ REST.bsa:    everything else (scripts, seq, interface, sound, music) uncompresse
              archive name. Skyrim does not play sounds that are compressed inside an archive.
 Entries are streamed, so nothing is unpacked to disk. Both outputs are read back and every entry compared with the
 source; the two name lists together must equal the source's."""
-import mmap, os, struct, subprocess, sys, zlib
+import mmap, os, struct, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from bsa105w import FLAGS, bsa_hash  # noqa: E402
-from bsarepack import LZ4, parse, raw_of  # noqa: E402
+import lz4io  # noqa: E402
+from bsarepack import parse, raw_of  # noqa: E402
 
 BIG = ('textures', 'meshes')
 
@@ -37,7 +38,7 @@ def write(out, names, read, lz4, jobs=3):
     def blob(k):
         raw = read(k)
         if not lz4: return raw
-        return struct.pack('<I', len(raw)) + subprocess.run(LZ4, input=raw, capture_output=True, check=True).stdout
+        return struct.pack('<I', len(raw)) + lz4io.pack(raw)
     size = {}
     with open(out, 'wb') as fo, ThreadPoolExecutor(jobs) as ex:
         fo.seek(data)

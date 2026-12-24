@@ -2,12 +2,15 @@
 """Minimal Skyrim SE BSA (v105, LZ4 frames) lister/extractor.
 Usage: bsa105.py list BSA            -> path, size
        bsa105.py extract BSA OUTDIR EXT  -> extracts files ending in EXT (e.g. .pex)
-LZ4 frames are decoded with the lz4 command-line tool. v104 (Skyrim LE, zlib) archives can be read too.
+LZ4 comes from the Python lz4 package or the lz4 command. v104 (Skyrim LE, zlib) archives can be read too.
 """
-import os, struct, subprocess, sys
+import mmap, os, struct, sys, zlib
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import lz4io  # noqa: E402
 
 def read(path):
-    with open(path, 'rb') as f: b = f.read()
+    with open(path, 'rb') as f: b = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
     magic, ver, off, aflags, nfold, nfile, lfold, lfile, fflags = struct.unpack_from('<4sIIIIIIIH', b, 0)
     if magic != b'BSA\x00' or ver not in (104, 105): raise SystemExit('not a v104/v105 BSA: %r %d' % (magic, ver))
     o = off; folders = []
@@ -25,7 +28,7 @@ def read(path):
             recs.append([name, size, foff])
     if aflags & 2:
         for r in recs:
-            e = b.index(b'\x00', o); r.append(b[o:e].decode('latin-1')); o = e + 1
+            e = b.find(b'\x00', o); r.append(b[o:e].decode('latin-1')); o = e + 1
     out = []
     for folder, size, foff, fname in recs:
         comp = bool(aflags & 4) ^ bool(size & 0x40000000)
@@ -41,8 +44,9 @@ def data(entry):
     if not comp: return b[p:p+size]
     orig = struct.unpack_from('<I', b, p)[0]
     if ver == 104:
-        import zlib; raw = zlib.decompress(b[p+4:p+size]); assert len(raw) == orig; return raw
-    raw = subprocess.run(['lz4', '-d', '-c'], input=b[p+4:p+size], capture_output=True, check=True).stdout
+        raw = zlib.decompress(b[p+4:p+size])
+    else:
+        raw = lz4io.unpack(b[p+4:p+size])
     assert len(raw) == orig, (path, len(raw), orig)
     return raw
 
