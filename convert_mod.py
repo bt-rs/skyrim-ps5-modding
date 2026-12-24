@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Convert a PC Skyrim Special Edition mod for the PS5 version of the game, in one go.
 
     python3 convert_mod.py MOD [OUT]          (Windows:  py convert_mod.py MOD [OUT])
@@ -41,15 +40,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 for _d in ('hkx', 'textures', 'archives'):
     sys.path.insert(0, os.path.join(HERE, _d))
 
-PIP = '%s -m pip install numpy lz4' % ('py' if sys.platform == 'win32' else 'python3')
+import lz4io  # noqa: E402
+
+NEEDS = 'This needs two Python packages. Install them with:\n\n    %s\n' % lz4io.pip('numpy lz4')
 try:
     import gnf
 except ImportError:
-    sys.exit('This needs two Python packages. Install them with:\n\n    %s\n' % PIP)
+    sys.exit(NEEDS)
 import bsa105  # noqa: E402
 import bsasplit  # noqa: E402
 import hkxconv  # noqa: E402
-import lz4io  # noqa: E402
 
 # Folders the game reads. Anything else in a mod is for PC tools or for SKSE.
 GAME = {'meshes', 'textures', 'scripts', 'sound', 'music', 'interface', 'seq', 'strings', 'lodsettings', 'grass',
@@ -587,7 +587,7 @@ def main(argv=None):
         print(__doc__)
         return 0 if a.help else 2
     if not lz4io.available():
-        raise Stop('This needs LZ4. Install it with:\n\n    %s\n' % PIP)
+        raise Stop(NEEDS)
     nifconv = a.nifconv or shutil.which('nifconv')
     if a.nifconv and not os.path.isfile(a.nifconv):
         raise Stop("There's no nifconv at %s" % a.nifconv)

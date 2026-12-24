@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Split one Skyrim SE archive (v105) in two for the PS5's small mod area:
     python3 -I bsasplit.py IN.bsa BIG_LZ4.bsa REST.bsa
 BIG_LZ4.bsa: textures\\ and meshes\\, every entry LZ4-compressed (archive flags 0x7, seen working on the

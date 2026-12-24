@@ -10,7 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
-        python: ['3.9', '3.13']
+        python: ['3.13']
+        include:
+          - {os: windows-latest, python: '3.9'}      # the oldest we support
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -21,7 +23,9 @@ jobs:
       - run: python tests/test_tools.py
       - run: python tests/test_convert_mod.py
 
-  # What the README tells a Windows user to type, in PowerShell, on a mod with spaces in its name.
+  # What the README tells a Windows user to type, in PowerShell, on a mod with spaces in its name. This caught a real
+  # problem: "py script.py" obeys a #!/usr/bin/env python3 line and can pick a different Python than "py -m pip" did,
+  # so the scripts have no such line.
   windows-by-hand:
     runs-on: windows-latest
     steps:

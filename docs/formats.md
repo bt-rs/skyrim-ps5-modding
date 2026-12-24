@@ -18,7 +18,9 @@ listed in `HIDDEN_BASES`.
 The rules for packing objects, strings, arrays and fixup tables are in the `Writer` docstring in `hkxconv.py`. They were
 measured on the game's own files and checked by rewriting all 7,699 of them byte for byte.
 
-Not converted: Havok XML files, and 32-bit files from the 2011 game (`04 01 00 01`).
+Not converted: 32-bit files from the 2011 game (`04 01 00 01`), and Havok's text form (XML). XML has no layout to convert,
+and the PS5 game contains Havok's `hkXmlPackfileReader`, so `convert_mod.py` keeps those files as they are. We haven't
+confirmed that they play.
 
 ## Textures
 
@@ -57,6 +59,9 @@ All of the game's own audio is **ATRAC9**. We found no PCM or xWMA in its archiv
   mono ATRAC9 at 48 kHz, 72 kb/s, 192-byte blocks.
 
 Voice lines rebuilt that way play in the game, from any loaded archive. Mod audio left as xWMA or WAV is silent.
+
+There's no tool for that step here. We made ours with the ATRAC9 encoder in
+[PSGFX](https://github.com/elripalda/psgfx) (GPL-3.0), after decoding with ffmpeg.
 
 ### When ffmpeg can't read a mod's voices
 

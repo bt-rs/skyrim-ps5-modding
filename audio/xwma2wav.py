@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make xWMA voice files decodable by ffmpeg when it fails with "next_block_len_bits out of range".
 
     python3 xwma2wav.py IN(.xwm|.fuz) OUT.wav        then: ffmpeg -i OUT.wav ...

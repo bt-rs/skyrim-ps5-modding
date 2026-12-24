@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Minimal Skyrim SE BSA (v105, LZ4 frames) lister/extractor.
 Usage: bsa105.py list BSA            -> path, size
        bsa105.py extract BSA OUTDIR EXT  -> extracts files ending in EXT (e.g. .pex)

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check a folder of your own .hkx files: read each one and write it back in its own layout.
 
   python3 -I check_folder.py DIR [--cross]

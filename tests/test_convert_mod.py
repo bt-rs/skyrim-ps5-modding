@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for convert_mod.py on a small made-up mod. No game files needed.
 
     python3 tests/test_convert_mod.py

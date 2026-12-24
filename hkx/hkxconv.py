@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Convert Skyrim SE Havok packfiles (.hkx, hk_2010.2.0-r1) between the PC and PS5 layouts.
 
   python3 -I hkxconv.py info FILE...                    layout, objects (bones, tracks, duration)

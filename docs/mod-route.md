@@ -3,6 +3,21 @@
 What we measured on PS5 Skyrim 01.001.010 (`PPSA03747`). It assumes a console that already runs homebrew, with an FTP
 server on it.
 
+## Your first mod
+
+1. **Convert it** with [`convert_mod.py`](../README.md#convert-a-mod). Start with something small, like a texture mod.
+2. **Start Skyrim on the console** and leave it at the main menu. Its mod folder only exists while the game runs.
+3. **Connect with an FTP program** such as FileZilla, using the address your console's FTP server shows.
+4. **Open `/mnt/sandbox/PPSA03747_000/download0/`.** You should see `Plugins.txt` and a `data` folder. If they aren't
+   there, stop: don't create them yourself (see [the upload trap](#where-files-go)).
+5. **Download `Plugins.txt` and keep a copy** of the original.
+6. **Upload everything from your converted `data` folder** into the console's `data` folder.
+7. **Add the lines from `add-to-Plugins.txt`** at the end of `Plugins.txt`, and upload it over the old one.
+8. **Close and reopen Skyrim.** If a save asks which load order to use, pick **Current**.
+
+To take a mod out, remove its lines from `Plugins.txt`, restart the game, then delete its files. Do it in that order: an
+active plugin with a missing archive can stop New Game from loading.
+
 ## Where files go
 
 The game has a folder for Creations, and it reads plain PC mods from it.

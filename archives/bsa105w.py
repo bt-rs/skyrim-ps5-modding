@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write a Skyrim SE BSA (v105) from a folder.
 Usage: bsa105w.py SRC_DIR OUT.bsa         uncompressed (archive flags 0x3)
        bsa105w.py --lz4 SRC_DIR OUT.bsa   every file LZ4-compressed (flags 0x7, like the PS5's own Skyrim - Animations.bsa):

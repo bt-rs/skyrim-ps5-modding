@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make an LZ4-compressed copy of a Skyrim SE archive (BSA v105): same files, names, hashes and order.
     python3 -I bsarepack.py IN.bsa OUT.bsa [--jobs N] [--allow-mixed]
 

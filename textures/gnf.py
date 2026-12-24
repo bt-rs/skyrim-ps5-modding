@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """PS5 Skyrim textures: GNF (what the console's BSAs hold, still named .dds) <-> PC DDS.
 
     gnf.py info FILE...                      header of GNF or DDS files
@@ -25,7 +24,7 @@ try:
 except ImportError:
     if __name__ != '__main__':
         raise
-    sys.exit('gnf.py needs numpy. Install it with:  %s -m pip install numpy' % ('py' if sys.platform == 'win32' else 'python3'))
+    sys.exit('gnf.py needs numpy. Install it with:  "%s" -m pip install numpy' % sys.executable)
 
 # GFX10 image formats (Mesa gfx10-rsrc.json) -> (name, bytes per element, block edge in pixels)
 FMT = {

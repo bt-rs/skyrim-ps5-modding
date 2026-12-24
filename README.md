@@ -26,23 +26,59 @@ because Bethesda built them for a different compiler, GPU and audio chip:
 Everything was worked out on PS5 Skyrim **01.001.010** (engine 1.6.1158) in December 2026, on a load order of about
 110 plugins. Other versions are untested.
 
-## Quick start
+## Convert a mod
 
-Python 3.9 or newer. `gnf.py` needs numpy, the archive tools need the [`lz4`](https://github.com/lz4/lz4) command.
+You need [Python](https://www.python.org/downloads/) 3.9 or newer, and this repo: green **Code** button, **Download
+ZIP**, unpack it. Then open a terminal in the unpacked folder.
 
-```bash
-# Havok files: a whole mod's meshes folder, PC layout to PS5 layout
-python3 hkx/hkxconv.py tree MOD/meshes OUT/meshes
+**Windows** (in File Explorer, click the address bar of that folder, type `powershell`, press Enter):
 
-# one texture. Almost every GPU texture in the game is sRGB, normal maps included
-python3 textures/gnf.py fromdds body_d.dds OUT/textures/body_d.dds --srgb
-
-# pack the result as the plugin's archive
-python3 archives/bsa105w.py OUT MyMod.bsa
+```powershell
+py -m pip install numpy lz4
+py convert_mod.py "C:\Users\you\Downloads\Some Mod.7z"
 ```
 
-Then copy `MyMod.esp` and `MyMod.bsa` to the console and add `*MyMod.esp` to `Plugins.txt`, as
-[the guide](docs/mod-route.md) describes.
+**Mac and Linux:**
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install numpy lz4
+python3 convert_mod.py ~/Downloads/"Some Mod.7z"
+```
+
+It takes a `.zip`, `.7z`, `.rar` or an unpacked folder. (On Windows, `.7z` and `.rar` may need
+[7-Zip](https://www.7-zip.org) installed.) You get a new folder, `Some Mod (PS5)`:
+
+| File | What to do with it |
+| --- | --- |
+| `data/` | copy what's inside to the console's `download0/data/` |
+| `add-to-Plugins.txt` | add these lines to the console's `Plugins.txt` |
+| `report.txt` | what was converted, what was left out, and why |
+
+[**Getting it onto the console, step by step**](docs/mod-route.md#your-first-mod)
+
+If something in the mod can't work on a PS5 (SKSE plugins, mod voices, meshes from the 2011 game), it says so instead of
+leaving you to find out in the game. Mods with an installer that asks questions need installing in Mod Organizer 2 or
+Vortex first; then give it the installed mod's folder.
+
+**What's been tested:** the output is identical on Windows, Linux and Mac, checked
+[on every change](../../actions/workflows/tests.yml). On six real mods, all 2,326 files it had in common with our
+original scripts came out the same, byte for byte, and those scripts built the setup we play on. We haven't yet loaded an
+archive made by this exact command on a console.
+
+**Do you need this at all?** Since the August 2026 update (1.001.011), mods on Bethesda's own Creations menu can reportedly
+include new meshes, textures and sounds on PS5. If the mod you want is there, that's the easy way and needs no jailbreak.
+This is for mods that aren't there. The reports we read don't mention animations either way. We haven't tested 1.001.011.
+
+## The separate tools
+
+`convert_mod.py` runs these for you. They also work alone:
+
+```bash
+python3 hkx/hkxconv.py tree MOD/meshes OUT/meshes                      # animations, PC layout to PS5 layout
+python3 textures/gnf.py fromdds body_d.dds OUT/textures/body_d.dds --srgb   # one texture
+python3 archives/bsa105w.py OUT MyMod.bsa                              # pack a folder
+```
 
 ## Why the animations needed a converter
 
@@ -76,6 +112,7 @@ Converted skeletons, animations and patched behavior graphs then worked in the g
 
 ```bash
 python3 tests/test_tools.py
+python3 tests/test_convert_mod.py
 ```
 
 They build their own inputs, so no game files are needed. `python3 hkx/check_folder.py DIR --cross` runs the byte-exact

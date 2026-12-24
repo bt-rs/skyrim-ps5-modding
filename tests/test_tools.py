@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests that need no game files: every input is built here.
 
     python3 tests/test_tools.py        (numpy for the texture tests, the lz4 tool for the archive tests)

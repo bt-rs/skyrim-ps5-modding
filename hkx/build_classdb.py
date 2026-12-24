@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Merge serde-hkx's per-class JSON files (assets/classes/*.json, hk_2010.2.0-r1) into hkclasses.json.
 
 Usage: python3 -I build_classdb.py SERDE_HKX/assets/classes hkclasses.json

@@ -13,7 +13,17 @@ try:
 except ImportError:
     _frame = None
 
-HELP = ('This needs LZ4. Install it with:  %s -m pip install lz4' % ('py' if sys.platform == 'win32' else 'python3'))
+
+
+def pip(packages):
+    """The install command for the Python that's running now. A computer can have several, so "py" or "python3" may not be it."""
+    exe = sys.executable
+    if ' ' in exe:
+        exe = ('& "%s"' if sys.platform == 'win32' else '"%s"') % exe      # & is how PowerShell runs a quoted path
+    return '%s -m pip install %s' % (exe, packages)
+
+
+HELP = 'This needs LZ4. Install it with:\n\n    %s\n' % pip('lz4')
 
 
 def available():
